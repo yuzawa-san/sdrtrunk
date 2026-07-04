@@ -20,13 +20,15 @@ package io.github.dsheirer.edac.trellis;
 
 import com.google.common.base.Joiner;
 
-import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
-public class Path
+public final class Path
 {
-    private List<Node> mNodes = new ArrayList<>();
-    private int mError = 0;
+    private final Path mParent;
+    private final Node mNode;
+    private final int mError;
+    private final int mLength;
 
     /**
      * Trellis Coded Modulation (TCM) path.  Represents a sequence of nodes that traverse various time instants and
@@ -38,7 +40,7 @@ public class Path
      */
     public Path(Node startingNode)
     {
-        add(startingNode);
+        this(null, startingNode, 1, 0);
     }
 
     /**
@@ -47,15 +49,17 @@ public class Path
      *
      * Note: each node can be shared across multiple paths.  This class does not assume that any nodes are unique.
      *
-     * @param original path to create a copy from.  Each of the nodes in the original will be added to this path and
-     * after construction both this path and the original will contain the exact same set of nodes.
+     * @param parent containing the preceding node
+     * @param node at the end of the path
+     * @param length of the path
+     * @param error accumulated over the path
      */
-    private Path(Path original)
+    private Path(Path parent, Node node, int length, int error)
     {
-        for(Node node: original.getNodes())
-        {
-            add(node);
-        }
+        this.mParent = parent;
+        this.mNode = node;
+        this.mLength = length;
+        this.mError = error;
     }
 
     /**
@@ -70,24 +74,20 @@ public class Path
     }
 
     /**
-     * Length or number of nodes contained within this path.  Note: this value includes the starting node and may
-     * also include a flushing node.  The values contained in the starting and flushing nodes are normally not used
-     * when decoding a path.
-     *
-     * @return number of nodes in this path
-     */
-    public int getLength()
-    {
-        return mNodes.size() - 1;
-    }
-
-    /**
      * The set of nodes contained in this path.
      * @return nodes
      */
     public List<Node> getNodes()
     {
-        return mNodes;
+        int i = mLength;
+        Node[] nodes = new Node[i];
+        Path current = this;
+        while(current != null)
+        {
+          nodes[--i] = current.mNode;
+          current = current.mParent;
+        }
+        return Arrays.asList(nodes);
     }
 
     /**
@@ -96,44 +96,14 @@ public class Path
      *
      * @param node to add to this path
      */
-    public void add(Node node)
+    public Path add(Node node)
     {
-        if(!mNodes.isEmpty())
-        {
-            mError += node.getError(getLastNode());
-        }
-
-        mNodes.add(node);
-    }
-
-    /**
-     * Last node in this path.
-     *
-     * @return last node
-     */
-    public Node getLastNode()
-    {
-        if(!mNodes.isEmpty())
-        {
-            return mNodes.get(mNodes.size() - 1);
-        }
-
-        return null;
-    }
-
-    /**
-     * Utility method to create an exact copy of this path.
-     *
-     * @return a new copy of this path.
-     */
-    public Path copyOf()
-    {
-        return new Path(this);
+        return new Path(this, node, mLength + 1, mError + node.getError(mNode));
     }
 
     @Override
     public String toString()
     {
-        return "ERR:" + getError() + " " + Joiner.on(",").join(mNodes);
+        return "ERR:" + getError() + " " + Joiner.on(",").join(getNodes());
     }
 }

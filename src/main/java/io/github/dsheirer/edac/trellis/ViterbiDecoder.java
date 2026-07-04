@@ -166,9 +166,7 @@ public abstract class ViterbiDecoder
             {
                 if(path != null)
                 {
-                    Path pathToEvaluate = path.copyOf();
-
-                    pathToEvaluate.add(node);
+                    Path pathToEvaluate = path.add(node);
 
                     if(survivorPaths[node.getInputValue()] != null)
                     {
@@ -214,7 +212,7 @@ public abstract class ViterbiDecoder
         {
             if(survivingPath != null)
             {
-                survivingPath.add(flushingNode);
+                survivingPath = survivingPath.add(flushingNode);
 
                 if(bestPath == null || (survivingPath.getError() < bestPath.getError()))
                 {
